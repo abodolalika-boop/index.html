@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>Agora Live</title>
+  <script src="https://download.agora.io/sdk/release/AgoraRTC_N.js"></script>
+  <style>
+    body { margin: 0; background: black; color: white; }
+    #local, #remote {
+      width: 100%;
+      height: 50vh;
+    }
+    button {
+      padding: 10px;
+      margin: 5px;
+    }
+  </style>
+</head>
+<body>
+
+<div id="local"></div>
+<div id="remote"></div>
+
+<button onclick="join()">JOIN</button>
+<button onclick="leave()">LEAVE</button>
+<button onclick="mute()">MUTE</button>
+
+<script>
+  const appId = "PASTE_YOUR_AGORA_APP_ID";
+  const channel = "testchannel";
+  const token = null;
+
+  const client = AgoraRTC.createClient({ mode: "live", codec: "vp8" });
+  let localTracks = [];
+
+  client.on("user-published", async (user, mediaType) => {
+    await client.subscribe(user, mediaType);
+    if (mediaType === "video") {
+      user.videoTrack.play("remote");
+    }
+    if (mediaType === "audio") {
+      user.audioTrack.play();
+    }
+  });
+
+  async function join() {
+    await client.setClientRole("host");
+    await client.join(appId, channel, token, null);
+
+    localTracks = await AgoraRTC.createMicrophoneAndCameraTracks();
+    localTracks[1].play("local");
+    await client.publish(localTracks);
+  }
+
+  async function leave() {
+    for (track of localTracks) {
+      track.stop();
+      track.close();
+    }
+    await client.leave();
+  }
+
+  function mute() {
+    localTracks[0].setEnabled(false);
+  }
+</script>
+
+</body>
+</html>
